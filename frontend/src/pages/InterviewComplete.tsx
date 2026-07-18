@@ -14,17 +14,12 @@ const stagger = {
 }
 
 export default function InterviewComplete() {
-  const { config, answers, elapsedSeconds, setStep, report } = useInterviewStore()
+  const { config, messages, elapsedSeconds, setStep, report } = useInterviewStore()
   const [showReport, setShowReport] = useState(false)
-  const [generating, setGenerating] = useState(true)
 
   const mins = Math.floor(elapsedSeconds / 60)
   const secs = elapsedSeconds % 60
-
-  useEffect(() => {
-    const t = setTimeout(() => setGenerating(false), 3000)
-    return () => clearTimeout(t)
-  }, [])
+  const answersCount = messages.filter((m) => m.role === 'user').length
 
   useEffect(() => {
     if (showReport && report) {
@@ -34,7 +29,6 @@ export default function InterviewComplete() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 py-12 bg-gradient-to-br from-[#faf8f5] via-[#f5f0e8] to-[#faf8f5] relative overflow-hidden">
-      {/* CSS Confetti-like background */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {[...Array(30)].map((_, i) => (
           <motion.div
@@ -72,11 +66,7 @@ export default function InterviewComplete() {
         animate="animate"
         className="relative z-10 max-w-lg w-full text-center"
       >
-        {/* Trophy Animation */}
-        <motion.div
-          variants={fadeUp}
-          className="mb-6"
-        >
+        <motion.div variants={fadeUp} className="mb-6">
           <motion.div
             className="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-[#c47d2e] to-[#a86522] flex items-center justify-center shadow-2xl shadow-primary-400/30"
             animate={{ scale: [1, 1.08, 1] }}
@@ -86,7 +76,6 @@ export default function InterviewComplete() {
           </motion.div>
         </motion.div>
 
-        {/* Heading */}
         <motion.h1
           variants={fadeUp}
           className="text-3xl sm:text-4xl font-bold font-[Cormorant_Garamond] text-surface-900 mb-2"
@@ -97,11 +86,10 @@ export default function InterviewComplete() {
           Great job! Here&apos;s a summary of your session.
         </motion.p>
 
-        {/* Stats */}
         <motion.div variants={fadeUp} className="grid grid-cols-3 gap-3 mb-8">
           <div className="bg-white/60 backdrop-blur-xl rounded-2xl border border-warm-sand/30 p-4">
             <MessageSquare className="w-5 h-5 text-primary-500 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-surface-800">{answers.length}</p>
+            <p className="text-2xl font-bold text-surface-800">{answersCount}</p>
             <p className="text-xs text-surface-400 mt-0.5">Questions</p>
           </div>
           <div className="bg-white/60 backdrop-blur-xl rounded-2xl border border-warm-sand/30 p-4">
@@ -116,9 +104,17 @@ export default function InterviewComplete() {
           </div>
         </motion.div>
 
-        {/* Generating Report */}
         <motion.div variants={fadeUp} className="mb-8">
-          {generating ? (
+          {report ? (
+            <button
+              onClick={() => setShowReport(true)}
+              className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white font-semibold shadow-lg shadow-primary-400/25 hover:shadow-xl hover:shadow-primary-400/30 hover:-translate-y-0.5 transition-all duration-300"
+            >
+              <Eye className="w-5 h-5" />
+              View Report
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : (
             <div className="bg-white/60 backdrop-blur-xl rounded-2xl border border-warm-sand/30 p-5">
               <div className="flex items-center justify-center gap-3 mb-3">
                 <motion.div
@@ -139,20 +135,13 @@ export default function InterviewComplete() {
                   </div>
                 ))}
               </div>
+              <p className="text-xs text-surface-400 mt-3 text-center">
+                This may take a moment as the AI analyzes your responses...
+              </p>
             </div>
-          ) : (
-            <button
-              onClick={() => setShowReport(true)}
-              className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white font-semibold shadow-lg shadow-primary-400/25 hover:shadow-xl hover:shadow-primary-400/30 hover:-translate-y-0.5 transition-all duration-300"
-            >
-              <Eye className="w-5 h-5" />
-              View Report
-              <ArrowRight className="w-4 h-4" />
-            </button>
           )}
         </motion.div>
 
-        {/* Back link */}
         <motion.button
           variants={fadeUp}
           onClick={() => {

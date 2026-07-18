@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Sparkles, Eye, EyeOff, Mail, Lock, User, ArrowRight, Check } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { cn } from '@/utils/cn'
+import { useAuth } from '@/contexts/AuthContext'
 
 function PasswordStrength({ password }: { password: string }) {
   let strength = 0
@@ -31,19 +32,21 @@ function PasswordStrength({ password }: { password: string }) {
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [agreed, setAgreed] = useState(false)
+  const { register, isLoading, error, clearError } = useAuth()
+  const navigate = useNavigate()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
-    setTimeout(() => {
-      setIsLoading(false)
-      window.location.href = '/dashboard'
-    }, 1500)
+    try {
+      await register({ name, email, password })
+      navigate('/dashboard')
+    } catch {
+      // Error is handled by AuthContext
+    }
   }
 
   return (
@@ -99,6 +102,13 @@ export default function RegisterPage() {
           <h1 className="text-3xl font-bold text-surface-850 mb-2 font-[Cormorant_Garamond]">Create Account</h1>
           <p className="text-surface-500 mb-8">Start your interview preparation journey today</p>
 
+          {error && (
+            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-600">
+              {error}
+              <button onClick={clearError} className="ml-2 text-red-400 hover:text-red-600">&times;</button>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <label className="text-sm font-medium text-surface-700">Full Name</label>
@@ -109,6 +119,7 @@ export default function RegisterPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Alex Morgan"
+                  required
                   className="w-full h-12 pl-11 pr-4 rounded-xl bg-white/60 border border-warm-sand/40 text-surface-800 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-200 focus:border-primary-300 transition-all duration-200"
                 />
               </div>
@@ -123,6 +134,7 @@ export default function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alex.morgan@gmail.com"
+                  required
                   className="w-full h-12 pl-11 pr-4 rounded-xl bg-white/60 border border-warm-sand/40 text-surface-800 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-200 focus:border-primary-300 transition-all duration-200"
                 />
               </div>
@@ -137,6 +149,7 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Create a strong password"
+                  required
                   className="w-full h-12 pl-11 pr-12 rounded-xl bg-white/60 border border-warm-sand/40 text-surface-800 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-200 focus:border-primary-300 transition-all duration-200"
                 />
                 <button

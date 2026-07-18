@@ -1,20 +1,24 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, Search, Bell, ChevronDown, LogOut, User, Settings } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { NotificationCenter } from '@/components/notifications';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface TopNavbarProps {
   onMenuToggle: () => void;
   breadcrumb?: string;
-  userName?: string;
 }
 
-export function TopNavbar({ onMenuToggle, breadcrumb = 'Dashboard', userName = 'User' }: TopNavbarProps) {
+export function TopNavbar({ onMenuToggle, breadcrumb = 'Dashboard' }: TopNavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
+  const userName = user?.name || 'User';
   const initials = userName
     .split(' ')
     .map((n) => n[0])
@@ -142,7 +146,14 @@ export function TopNavbar({ onMenuToggle, breadcrumb = 'Dashboard', userName = '
                     </button>
                   </div>
                   <div className="border-t border-warm-sand/20 p-1.5">
-                    <button className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-500 hover:bg-red-50 transition-colors">
+                    <button
+                      onClick={async () => {
+                        setDropdownOpen(false);
+                        await logout();
+                        navigate('/');
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-500 hover:bg-red-50 transition-colors"
+                    >
                       <LogOut className="h-4 w-4" />
                       Logout
                     </button>

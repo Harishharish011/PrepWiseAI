@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
@@ -14,6 +14,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -62,6 +63,13 @@ const labelVariants = {
 
 export function Sidebar({ collapsed, onToggle, currentPath }: SidebarProps) {
   const isActive = (path: string) => currentPath === path || currentPath.startsWith(path + '/');
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
 
   const renderNavItem = (item: { label: string; icon: React.ComponentType<{ className?: string }>; path: string }) => {
     const Icon = item.icon;
@@ -193,6 +201,7 @@ export function Sidebar({ collapsed, onToggle, currentPath }: SidebarProps) {
       {/* Logout */}
       <div className="px-3 pb-3">
         <button
+          onClick={handleLogout}
           className={cn(
             'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
             'text-surface-500 hover:bg-red-50 hover:text-red-600',

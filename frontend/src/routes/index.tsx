@@ -4,6 +4,7 @@ import {
   LandingPage,
   LoginPage,
   RegisterPage,
+  ForgotPasswordPage,
   DashboardPage,
   InterviewPage,
   AnalyticsPage,
@@ -15,6 +16,7 @@ import {
 } from '@/pages'
 import { Layout } from '@/components/layout'
 import { AppLayout } from '@/components/dashboard'
+import ProtectedRoute from '@/routes/ProtectedRoute'
 
 export const router = createBrowserRouter([
   {
@@ -34,59 +36,77 @@ export const router = createBrowserRouter([
     element: <RegisterPage />,
   },
   {
+    path: ROUTES.FORGOT_PASSWORD,
+    element: <ForgotPasswordPage />,
+  },
+  {
     path: ROUTES.DASHBOARD,
     element: (
-      <AppLayout>
-        <DashboardPage />
-      </AppLayout>
+      <ProtectedRoute>
+        <AppLayout>
+          <DashboardPage />
+        </AppLayout>
+      </ProtectedRoute>
     ),
   },
   {
     path: ROUTES.INTERVIEW,
     element: (
-      <AppLayout>
-        <InterviewPage />
-      </AppLayout>
+      <ProtectedRoute>
+        <AppLayout>
+          <InterviewPage />
+        </AppLayout>
+      </ProtectedRoute>
     ),
   },
   {
     path: ROUTES.ANALYTICS,
     element: (
-      <AppLayout>
-        <AnalyticsPage />
-      </AppLayout>
+      <ProtectedRoute>
+        <AppLayout>
+          <AnalyticsPage />
+        </AppLayout>
+      </ProtectedRoute>
     ),
   },
   {
     path: ROUTES.HISTORY,
     element: (
-      <AppLayout>
-        <HistoryPage />
-      </AppLayout>
+      <ProtectedRoute>
+        <AppLayout>
+          <HistoryPage />
+        </AppLayout>
+      </ProtectedRoute>
     ),
   },
   {
     path: ROUTES.REPORTS,
     element: (
-      <AppLayout>
-        <ReportsPage />
-      </AppLayout>
+      <ProtectedRoute>
+        <AppLayout>
+          <ReportsPage />
+        </AppLayout>
+      </ProtectedRoute>
     ),
   },
   {
     path: ROUTES.SETTINGS,
     element: (
-      <AppLayout>
-        <SettingsPage />
-      </AppLayout>
+      <ProtectedRoute>
+        <AppLayout>
+          <SettingsPage />
+        </AppLayout>
+      </ProtectedRoute>
     ),
   },
   {
     path: ROUTES.PROFILE,
     element: (
-      <AppLayout>
-        <ProfilePage />
-      </AppLayout>
+      <ProtectedRoute>
+        <AppLayout>
+          <ProfilePage />
+        </AppLayout>
+      </ProtectedRoute>
     ),
   },
   {

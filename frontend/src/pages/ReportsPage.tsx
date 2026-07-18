@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { useSearchParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
@@ -6,68 +8,17 @@ import {
 import {
   Award, Brain, MessageCircle, Clock, Target, Zap,
   CheckCircle2, AlertTriangle, Printer, ArrowRight,
-  BookOpen, TrendingUp, Calendar, Hash, Timer, Layers,
+  BookOpen, TrendingUp, Calendar, Hash, Timer,
+  FileText,
 } from 'lucide-react'
-import { reportData } from '@/data/mock'
-import { questionPerformance } from '@/data/analytics'
+import { useReportByInterview } from '@/hooks/useReport'
 import { ProgressRing } from '@/components/charts'
-import { Button, Card, Badge } from '@/components/ui'
-import { cn } from '@/utils/cn'
+import { Button, Card, Badge, EmptyState } from '@/components/ui'
+import { ReportSkeleton } from '@/components/loading/Skeletons'
+import { ErrorState } from '@/components/ui'
 import {
   staggerContainer, staggerItem,
 } from '@/animations'
-
-const radarData = [
-  { skill: 'Technical', value: reportData.technical, fullMark: 100 },
-  { skill: 'Communication', value: reportData.communication, fullMark: 100 },
-  { skill: 'Confidence', value: reportData.confidence, fullMark: 100 },
-  { skill: 'Problem Solving', value: 88, fullMark: 100 },
-  { skill: 'Time Mgmt', value: 85, fullMark: 100 },
-  { skill: 'Behavioral', value: 87, fullMark: 100 },
-]
-
-const scoreBreakdown = [
-  { label: 'Technical', value: reportData.technical, icon: Brain, color: '#c47d2e' },
-  { label: 'Communication', value: reportData.communication, icon: MessageCircle, color: '#3d7a72' },
-  { label: 'Confidence', value: reportData.confidence, icon: TrendingUp, color: '#a86522' },
-  { label: 'Problem Solving', value: 88, icon: Zap, color: '#3d7a72' },
-  { label: 'Time Management', value: 85, icon: Clock, color: '#c47d2e' },
-  { label: 'Behavioral', value: 87, icon: Target, color: '#a86522' },
-]
-
-const interviewMeta = {
-  duration: '32 min',
-  questionsAnswered: 8,
-  avgResponseTime: '3m 45s',
-  category: 'Software Engineering',
-  difficulty: 'Hard',
-  date: 'July 12, 2025',
-  reportId: 'RPT-2025-0712-001',
-}
-
-const improvementSuggestions = [
-  { title: 'Practice more system design scenarios', priority: 'high' as const, icon: Layers },
-  { title: 'Review advanced algorithm patterns', priority: 'high' as const, icon: Brain },
-  { title: 'Prepare more STAR method examples', priority: 'medium' as const, icon: MessageCircle },
-  { title: 'Study distributed systems concepts', priority: 'medium' as const, icon: BookOpen },
-  { title: 'Practice explaining concepts simply', priority: 'low' as const, icon: Zap },
-]
-
-const learningPath = [
-  'System Design Fundamentals',
-  'Advanced Data Structures',
-  'Behavioral Interview Mastery',
-  'Distributed Systems Deep Dive',
-]
-
-const priorityBadge = (p: 'high' | 'medium' | 'low') => {
-  const map = {
-    high: <Badge variant="warning">High Priority</Badge>,
-    medium: <Badge variant="primary">Medium</Badge>,
-    low: <Badge variant="accent">Low</Badge>,
-  }
-  return map[p]
-}
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
@@ -80,6 +31,68 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 }
 
 export default function ReportsPage() {
+  const [searchParams] = useSearchParams()
+  const interviewId = searchParams.get('interviewId')
+
+  const { data: report, isLoading, error, refetch } = useReportByInterview(interviewId)
+
+  const radarData = useMemo(() => {
+    if (!report) return []
+    return [
+      { skill: 'Technical', value: report.technicalScore, fullMark: 100 },
+      { skill: 'Communication', value: report.communicationScore, fullMark: 100 },
+      { skill: 'Confidence', value: report.confidenceScore, fullMark: 100 },
+      { skill: 'Problem Solving', value: report.problemSolvingScore, fullMark: 100 },
+      { skill: 'Time Mgmt', value: report.timeManagementScore, fullMark: 100 },
+      { skill: 'Behavioral', value: report.behavioralScore, fullMark: 100 },
+    ]
+  }, [report])
+
+  const scoreBreakdown = useMemo(() => {
+    if (!report) return []
+    return [
+      { label: 'Technical', value: report.technicalScore, icon: Brain, color: '#c47d2e' },
+      { label: 'Communication', value: report.communicationScore, icon: MessageCircle, color: '#3d7a72' },
+      { label: 'Confidence', value: report.confidenceScore, icon: TrendingUp, color: '#a86522' },
+      { label: 'Problem Solving', value: report.problemSolvingScore, icon: Zap, color: '#3d7a72' },
+      { label: 'Time Management', value: report.timeManagementScore, icon: Clock, color: '#c47d2e' },
+      { label: 'Behavioral', value: report.behavioralScore, icon: Target, color: '#a86522' },
+    ]
+  }, [report])
+
+  if (!interviewId) {
+    return (
+      <EmptyState
+        icon={<FileText className="w-8 h-8 text-surface-400" />}
+        title="No interview selected"
+        description="Select an interview from the history page to view its report."
+        action={{ label: 'Go to History', href: '/history' }}
+      />
+    )
+  }
+
+  if (isLoading) return <ReportSkeleton />
+
+  if (error) {
+    return (
+      <ErrorState
+        message="Failed to load report. Please try again."
+        onRetry={refetch}
+      />
+    )
+  }
+
+  if (!report) {
+    return (
+      <EmptyState
+        icon={<FileText className="w-8 h-8 text-surface-400" />}
+        title="Report not found"
+        description="The report for this interview could not be found."
+        action={{ label: 'Go to History', href: '/history' }}
+      />
+    )
+  }
+
   return (
     <motion.div
       className="space-y-8"
@@ -94,7 +107,7 @@ export default function ReportsPage() {
               Interview Assessment Report
             </h1>
             <p className="text-surface-500 text-sm mt-1">
-              Detailed analysis of your latest interview performance
+              Detailed analysis of your interview performance
             </p>
           </div>
           <div className="flex gap-3">
@@ -102,10 +115,12 @@ export default function ReportsPage() {
               <Printer className="w-4 h-4" />
               Print Report
             </Button>
-            <Button variant="primary" size="sm">
-              <ArrowRight className="w-4 h-4" />
-              Start New Interview
-            </Button>
+            <Link to="/interview">
+              <Button variant="primary" size="sm">
+                <ArrowRight className="w-4 h-4" />
+                Start New Interview
+              </Button>
+            </Link>
           </div>
         </div>
       </motion.div>
@@ -124,21 +139,21 @@ export default function ReportsPage() {
               <div className="flex items-center gap-3 mb-4">
                 <Badge className="bg-white/20 text-white border-white/30">
                   <Calendar className="w-3 h-3" />
-                  {interviewMeta.date}
+                  {new Date(report.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                 </Badge>
                 <Badge className="bg-white/20 text-white border-white/30">
                   <Hash className="w-3 h-3" />
-                  {interviewMeta.reportId}
+                  {report._id.slice(-8).toUpperCase()}
                 </Badge>
               </div>
               <div className="text-7xl md:text-8xl font-bold font-[Cormorant_Garamond] mb-3">
-                {reportData.overallScore}%
+                {report.overallScore}%
               </div>
               <p className="text-white/70 text-lg mb-1">Overall Score</p>
               <div className="flex items-center gap-2">
                 <Award className="w-5 h-5 text-white/80" />
                 <span className="text-white/90 text-base font-semibold">
-                  {reportData.hiringRecommendation}
+                  {report.hiringRecommendation}
                 </span>
               </div>
             </div>
@@ -147,7 +162,7 @@ export default function ReportsPage() {
 
             <div className="flex flex-col items-center">
               <ProgressRing
-                value={reportData.overallScore}
+                value={report.overallScore}
                 size={180}
                 strokeWidth={12}
                 color="#ffffff"
@@ -160,9 +175,9 @@ export default function ReportsPage() {
             <div className="flex-1">
               <div className="grid grid-cols-3 gap-6">
                 {[
-                  { label: 'Communication', value: reportData.communication, icon: MessageCircle },
-                  { label: 'Technical', value: reportData.technical, icon: Brain },
-                  { label: 'Confidence', value: reportData.confidence, icon: TrendingUp },
+                  { label: 'Communication', value: report.communicationScore, icon: MessageCircle },
+                  { label: 'Technical', value: report.technicalScore, icon: Brain },
+                  { label: 'Confidence', value: report.confidenceScore, icon: TrendingUp },
                 ].map((stat) => (
                   <div key={stat.label} className="text-center">
                     <div className="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center mx-auto mb-2">
@@ -241,33 +256,39 @@ export default function ReportsPage() {
               Category Breakdown
             </h2>
             <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={reportData.categoryScores} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(221,208,192,0.3)" />
-                  <XAxis
-                    type="number"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#9a8e7e', fontSize: 12 }}
-                    domain={[0, 100]}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="category"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#5c534a', fontSize: 12 }}
-                    width={120}
-                  />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar
-                    dataKey="score"
-                    fill="#c47d2e"
-                    radius={[0, 6, 6, 0]}
-                    barSize={20}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              {report.categoryBreakdown.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={report.categoryBreakdown} layout="vertical">
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(221,208,192,0.3)" />
+                    <XAxis
+                      type="number"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#9a8e7e', fontSize: 12 }}
+                      domain={[0, 100]}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="category"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#5c534a', fontSize: 12 }}
+                      width={120}
+                    />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Bar
+                      dataKey="score"
+                      fill="#c47d2e"
+                      radius={[0, 6, 6, 0]}
+                      barSize={20}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex items-center justify-center text-sm text-surface-400">
+                  No category breakdown available
+                </div>
+              )}
             </div>
           </Card>
         </motion.div>
@@ -284,7 +305,7 @@ export default function ReportsPage() {
                 AI Assessment
               </h2>
               <p className="text-surface-600 leading-relaxed text-sm">
-                {reportData.aiFeedback}
+                {report.aiFeedback}
               </p>
             </div>
           </div>
@@ -299,7 +320,7 @@ export default function ReportsPage() {
               Strengths
             </h2>
             <ul className="space-y-3">
-              {reportData.strengths.map((s) => (
+              {report.strengths.map((s) => (
                 <li key={s} className="flex items-start gap-3 text-sm text-surface-600">
                   <div className="w-6 h-6 rounded-full bg-accent-100/50 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-accent-500" />
@@ -318,7 +339,7 @@ export default function ReportsPage() {
               Areas for Improvement
             </h2>
             <ul className="space-y-3">
-              {reportData.weaknesses.map((w) => (
+              {report.weaknesses.map((w) => (
                 <li key={w} className="flex items-start gap-3 text-sm text-surface-600">
                   <div className="w-6 h-6 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
@@ -331,50 +352,53 @@ export default function ReportsPage() {
         </motion.div>
       </div>
 
-      <motion.div variants={staggerItem}>
-        <Card variant="glass" className="p-6">
-          <h2 className="text-xl font-bold text-surface-850 font-[Cormorant_Garamond] mb-4">
-            Improvement Suggestions
-          </h2>
-          <div className="space-y-3">
-            {improvementSuggestions.map((item) => (
-              <div
-                key={item.title}
-                className="flex items-center justify-between p-3 rounded-xl bg-warm-cream/40 hover:bg-warm-cream/70 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-white/60 border border-warm-sand/20 flex items-center justify-center">
-                    <item.icon className="w-4 h-4 text-surface-500" />
+      {report.improvementSuggestions.length > 0 && (
+        <motion.div variants={staggerItem}>
+          <Card variant="glass" className="p-6">
+            <h2 className="text-xl font-bold text-surface-850 font-[Cormorant_Garamond] mb-4">
+              Improvement Suggestions
+            </h2>
+            <div className="space-y-3">
+              {report.improvementSuggestions.map((item, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between p-3 rounded-xl bg-warm-cream/40 hover:bg-warm-cream/70 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-white/60 border border-warm-sand/20 flex items-center justify-center">
+                      <Zap className="w-4 h-4 text-surface-500" />
+                    </div>
+                    <span className="text-sm font-medium text-surface-700">{item}</span>
                   </div>
-                  <span className="text-sm font-medium text-surface-700">{item.title}</span>
                 </div>
-                {priorityBadge(item.priority)}
-              </div>
-            ))}
-          </div>
-        </Card>
-      </motion.div>
+              ))}
+            </div>
+          </Card>
+        </motion.div>
+      )}
 
-      <motion.div variants={staggerItem}>
-        <Card variant="glass" className="p-6">
-          <h2 className="text-xl font-bold text-surface-850 font-[Cormorant_Garamond] mb-4">
-            Learning Path
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {learningPath.map((item, i) => (
-              <div
-                key={item}
-                className="flex items-center gap-3 p-3 rounded-xl bg-warm-cream/40 hover:bg-warm-cream/70 transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-gradient flex items-center justify-center text-white text-sm font-bold">
-                  {i + 1}
+      {report.learningPath.length > 0 && (
+        <motion.div variants={staggerItem}>
+          <Card variant="glass" className="p-6">
+            <h2 className="text-xl font-bold text-surface-850 font-[Cormorant_Garamond] mb-4">
+              Learning Path
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {report.learningPath.map((item, i) => (
+                <div
+                  key={item}
+                  className="flex items-center gap-3 p-3 rounded-xl bg-warm-cream/40 hover:bg-warm-cream/70 transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-gradient flex items-center justify-center text-white text-sm font-bold">
+                    {i + 1}
+                  </div>
+                  <span className="text-sm font-medium text-surface-700">{item}</span>
                 </div>
-                <span className="text-sm font-medium text-surface-700">{item}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </motion.div>
+              ))}
+            </div>
+          </Card>
+        </motion.div>
+      )}
 
       <motion.div variants={staggerItem}>
         <Card variant="glass" className="p-6">
@@ -383,11 +407,9 @@ export default function ReportsPage() {
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             {[
-              { label: 'Duration', value: interviewMeta.duration, icon: Clock },
-              { label: 'Questions', value: interviewMeta.questionsAnswered, icon: Hash },
-              { label: 'Avg Response', value: interviewMeta.avgResponseTime, icon: Timer },
-              { label: 'Category', value: interviewMeta.category, icon: Layers },
-              { label: 'Difficulty', value: interviewMeta.difficulty, icon: Target },
+              { label: 'Duration', value: report.totalDuration, icon: Clock },
+              { label: 'Questions', value: report.questionsAnswered, icon: Hash },
+              { label: 'Avg Response', value: report.averageResponseTime, icon: Timer },
             ].map((item) => (
               <div
                 key={item.label}
@@ -404,77 +426,28 @@ export default function ReportsPage() {
         </Card>
       </motion.div>
 
-      <motion.div variants={staggerItem}>
-        <Card variant="glass" className="p-6">
-          <h2 className="text-xl font-bold text-surface-850 font-[Cormorant_Garamond] mb-4">
-            Question Performance
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-warm-sand/20">
-                  <th className="text-left text-xs font-medium text-surface-400 uppercase tracking-wider pb-3">
-                    Question
-                  </th>
-                  <th className="text-left text-xs font-medium text-surface-400 uppercase tracking-wider pb-3">
-                    Category
-                  </th>
-                  <th className="text-left text-xs font-medium text-surface-400 uppercase tracking-wider pb-3">
-                    Difficulty
-                  </th>
-                  <th className="text-left text-xs font-medium text-surface-400 uppercase tracking-wider pb-3">
-                    Score
-                  </th>
-                  <th className="text-left text-xs font-medium text-surface-400 uppercase tracking-wider pb-3">
-                    Time
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-warm-sand/10">
-                {questionPerformance.map((q) => (
-                  <tr
-                    key={q.id}
-                    className="hover:bg-warm-cream/30 transition-colors"
-                  >
-                    <td className="py-3.5 text-sm font-medium text-surface-700 max-w-[200px] truncate">
-                      {q.question}
-                    </td>
-                    <td className="py-3.5 text-sm text-surface-600">{q.category}</td>
-                    <td className="py-3.5">
-                      <Badge
-                        variant={
-                          q.difficulty === 'Hard'
-                            ? 'warning'
-                            : q.difficulty === 'Medium'
-                            ? 'primary'
-                            : 'accent'
-                        }
-                      >
-                        {q.difficulty}
-                      </Badge>
-                    </td>
-                    <td className="py-3.5">
-                      <span
-                        className={cn(
-                          'text-sm font-semibold',
-                          q.score >= 90
-                            ? 'text-accent-600'
-                            : q.score >= 80
-                            ? 'text-primary-600'
-                            : 'text-amber-600'
-                        )}
-                      >
-                        {q.score}%
-                      </span>
-                    </td>
-                    <td className="py-3.5 text-sm text-surface-600">{q.time}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      </motion.div>
+      {report.recommendations.length > 0 && (
+        <motion.div variants={staggerItem}>
+          <Card variant="glass" className="p-6">
+            <h2 className="text-xl font-bold text-surface-850 font-[Cormorant_Garamond] mb-4">
+              Recommendations
+            </h2>
+            <div className="space-y-3">
+              {report.recommendations.map((item, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 p-3 rounded-xl bg-warm-cream/40 hover:bg-warm-cream/70 transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-white/60 border border-warm-sand/20 flex items-center justify-center">
+                    <BookOpen className="w-4 h-4 text-surface-500" />
+                  </div>
+                  <span className="text-sm font-medium text-surface-700">{item}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </motion.div>
+      )}
     </motion.div>
   )
 }

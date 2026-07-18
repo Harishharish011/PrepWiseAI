@@ -5,6 +5,7 @@ import {
   Send, ChevronRight, Bot, User, Clock
 } from 'lucide-react'
 import { useInterviewStore } from '@/store/interview'
+import { useInterviewSession } from '@/hooks/useInterviewSession'
 import AIAvatar from '@/components/interview/AIAvatar'
 import ThinkingAnimation from '@/components/interview/ThinkingAnimation'
 import { cn } from '@/utils/cn'
@@ -21,15 +22,14 @@ function Timer({ elapsed }: { elapsed: number }) {
 }
 
 function ProgressSidebar() {
-  const { questions, currentQuestionIndex, answers, config, isPaused } = useInterviewStore()
-  const total = questions.length
-  const answered = answers.length
+  const { messages, currentQuestionIndex, config, isPaused, questionCount } = useInterviewStore()
+  const answered = messages.filter((m) => m.role === 'user').length
+  const total = questionCount || 0
 
   return (
     <div className="w-full h-full bg-white/60 backdrop-blur-xl border-l border-warm-sand/30 p-5 overflow-y-auto">
       <h3 className="text-sm font-semibold text-surface-700 uppercase tracking-wider mb-4">Progress</h3>
 
-      {/* Overall Progress */}
       <div className="mb-6">
         <div className="flex justify-between text-xs text-surface-500 mb-1.5">
           <span>Questions</span>
@@ -45,14 +45,13 @@ function ProgressSidebar() {
         </div>
       </div>
 
-      {/* Question List */}
       <div className="space-y-2 mb-6">
-        {questions.map((q, i) => {
+        {Array.from({ length: total }).map((_, i) => {
           const isAnswered = i < answered
           const isCurrent = i === currentQuestionIndex
           return (
             <div
-              key={q.id}
+              key={i}
               className={cn(
                 'flex items-center gap-3 p-3 rounded-xl transition-all duration-200 text-sm',
                 isCurrent && 'bg-primary-50 border border-primary-200/50 shadow-sm',
@@ -78,14 +77,13 @@ function ProgressSidebar() {
                 'text-xs leading-tight line-clamp-2',
                 isCurrent ? 'text-primary-700 font-medium' : isAnswered ? 'text-surface-500' : 'text-surface-400'
               )}>
-                {q.question}
+                {isCurrent ? 'Current question' : isAnswered ? 'Answered' : 'Pending'}
               </p>
             </div>
           )
         })}
       </div>
 
-      {/* Session Info */}
       <div className="border-t border-warm-sand/20 pt-4 space-y-2.5">
         <div className="flex justify-between text-xs">
           <span className="text-surface-400">Category</span>
@@ -112,10 +110,12 @@ function ProgressSidebar() {
 
 export default function InterviewSession() {
   const {
-    questions, currentQuestionIndex, messages,
+    messages, currentQuestionIndex,
     isPaused, isThinking, elapsedSeconds,
-    submitAnswer, pauseInterview, resumeInterview, endInterview, tick
+    pauseInterview, resumeInterview, tick, questionCount
   } = useInterviewStore()
+
+  const { submitAnswer, endInterview, isSending, isEnding } = useInterviewSession()
 
   const [answer, setAnswer] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -123,21 +123,18 @@ export default function InterviewSession() {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Timer
   useEffect(() => {
     const interval = setInterval(tick, 1000)
     return () => clearInterval(interval)
   }, [tick])
 
-  // Auto-scroll
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, isThinking])
 
-  // Keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key === 'Enter' && answer.trim() && !isThinking) {
+      if (e.ctrlKey && e.key === 'Enter' && answer.trim() && !isThinking && !isSending) {
         handleSubmit()
       }
       if (e.ctrlKey && e.key === 'p') {
@@ -154,11 +151,11 @@ export default function InterviewSession() {
   })
 
   const handleSubmit = useCallback(() => {
-    if (!answer.trim() || isThinking) return
+    if (!answer.trim() || isThinking || isSending) return
     submitAnswer(answer.trim())
     setAnswer('')
     textareaRef.current?.focus()
-  }, [answer, isThinking, submitAnswer])
+  }, [answer, isThinking, isSending, submitAnswer])
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -170,21 +167,19 @@ export default function InterviewSession() {
     }
   }
 
-  const currentQuestion = questions[currentQuestionIndex]
+  const total = questionCount || 0
   const aiStatus = isThinking ? 'thinking' : isPaused ? 'idle' : 'speaking'
 
   return (
     <div className={cn('flex h-screen bg-gradient-to-br from-[#faf8f5] via-[#f5f0e8] to-[#faf8f5]', isFullscreen && 'fixed inset-0 z-50')}>
-      {/* Main Interview Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-white/40 backdrop-blur-xl border-b border-warm-sand/20">
           <div className="flex items-center gap-3">
             <AIAvatar status={aiStatus} size="sm" />
             <div>
               <h2 className="text-sm font-semibold text-surface-800">AI Interviewer</h2>
               <p className="text-xs text-surface-400">
-                {isPaused ? 'Paused' : isThinking ? 'Thinking...' : `Question ${currentQuestionIndex + 1} of ${questions.length}`}
+                {isPaused ? 'Paused' : isThinking ? 'Thinking...' : `Question ${currentQuestionIndex + 1} of ${total}`}
               </p>
             </div>
           </div>
@@ -205,9 +200,7 @@ export default function InterviewSession() {
           </div>
         </div>
 
-        {/* Messages & Question Area */}
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
-          {/* Conversation Messages */}
           <AnimatePresence initial={false}>
             {messages.map((msg) => (
               <motion.div
@@ -237,7 +230,6 @@ export default function InterviewSession() {
             ))}
           </AnimatePresence>
 
-          {/* Thinking Animation */}
           <AnimatePresence>
             {isThinking && (
               <motion.div
@@ -256,50 +248,10 @@ export default function InterviewSession() {
             )}
           </AnimatePresence>
 
-          {/* Current Question Card */}
-          {currentQuestion && !isThinking && (
-            <motion.div
-              key={currentQuestion.id}
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="max-w-3xl bg-white/70 backdrop-blur-xl rounded-2xl border border-primary-200/30 p-5 shadow-sm"
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <div className="px-2.5 py-1 rounded-full bg-primary-100 text-primary-600 text-xs font-semibold">
-                  Question {currentQuestionIndex + 1}
-                </div>
-                <div className="px-2.5 py-1 rounded-full bg-surface-100 text-surface-500 text-xs font-medium capitalize">
-                  {currentQuestion.type.replace('-', ' ')}
-                </div>
-                <div className="px-2.5 py-1 rounded-full bg-surface-100 text-surface-500 text-xs font-medium">
-                  {currentQuestion.difficulty}
-                </div>
-              </div>
-              <p className="text-surface-800 font-medium text-base leading-relaxed">{currentQuestion.question}</p>
-              {currentQuestion.context && (
-                <p className="text-surface-400 text-sm mt-2 leading-relaxed">{currentQuestion.context}</p>
-              )}
-              {currentQuestion.hints && currentQuestion.hints.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-warm-sand/20">
-                  <p className="text-xs font-medium text-surface-400 mb-1.5">Hints</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {currentQuestion.hints.map((h, i) => (
-                      <span key={i} className="px-2.5 py-1 rounded-full bg-primary-50 text-primary-600 text-xs">
-                        {h}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          )}
-
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Answer Input & Controls */}
         <div className="px-4 sm:px-6 py-4 bg-white/40 backdrop-blur-xl border-t border-warm-sand/20">
-          {/* Textarea */}
           <div className="max-w-3xl mx-auto mb-3">
             <textarea
               ref={textareaRef}
@@ -311,19 +263,18 @@ export default function InterviewSession() {
                   handleSubmit()
                 }
               }}
-              disabled={isPaused || isThinking}
-              placeholder={isPaused ? 'Interview is paused...' : 'Type your answer... (Ctrl+Enter to submit)'}
+              disabled={isPaused || isThinking || isSending}
+              placeholder={isPaused ? 'Interview is paused...' : isSending ? 'Sending...' : 'Type your answer... (Ctrl+Enter to submit)'}
               rows={3}
               className={cn(
                 'w-full px-4 py-3 rounded-xl border text-sm resize-none transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary-300/50 focus:border-primary-300',
-                isPaused || isThinking
+                isPaused || isThinking || isSending
                   ? 'bg-surface-50 border-warm-sand/20 text-surface-400 cursor-not-allowed'
                   : 'bg-white/80 border-warm-sand/30 text-surface-700 placeholder:text-surface-300'
               )}
             />
           </div>
 
-          {/* Control Bar */}
           <div className="max-w-3xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-2">
               <button
@@ -340,32 +291,32 @@ export default function InterviewSession() {
               </button>
               <button
                 onClick={endInterview}
+                disabled={isEnding}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-rose-100 text-rose-700 hover:bg-rose-200 text-xs font-medium transition-all duration-200"
               >
                 <Square className="w-3 h-3" />
-                End
+                {isEnding ? 'Ending...' : 'End'}
               </button>
             </div>
 
             <button
               onClick={handleSubmit}
-              disabled={!answer.trim() || isThinking || isPaused}
+              disabled={!answer.trim() || isThinking || isPaused || isSending}
               className={cn(
                 'flex items-center gap-2 px-6 py-2.5 rounded-full font-semibold text-sm transition-all duration-300',
-                answer.trim() && !isThinking && !isPaused
+                answer.trim() && !isThinking && !isPaused && !isSending
                   ? 'bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white shadow-lg shadow-primary-400/20 hover:shadow-xl hover:-translate-y-0.5'
                   : 'bg-warm-sand/30 text-surface-400 cursor-not-allowed'
               )}
             >
               <Send className="w-3.5 h-3.5" />
-              Submit
+              {isSending ? 'Sending...' : 'Submit'}
               <kbd className="hidden sm:inline px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-mono">Ctrl+↵</kbd>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Sidebar */}
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
@@ -380,7 +331,6 @@ export default function InterviewSession() {
         )}
       </AnimatePresence>
 
-      {/* Mobile Sidebar Overlay */}
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
