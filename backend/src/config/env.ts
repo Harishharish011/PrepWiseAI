@@ -1,7 +1,17 @@
 import dotenv from 'dotenv'
 import path from 'path'
 
-dotenv.config({ path: path.resolve(__dirname, '../../.env') })
+const envPath = path.resolve(process.cwd(), '.env')
+console.log('[ENV] Loading .env from:', envPath)
+
+const result = dotenv.config({ path: envPath })
+if (result.error) {
+  console.error('[ENV] dotenv error:', result.error.message)
+} else {
+  console.log('[ENV] dotenv loaded successfully')
+}
+
+console.log('[ENV] GROQ_API_KEY exists:', !!process.env.GROQ_API_KEY)
 
 function required(key: string): string {
   const value = process.env[key]
@@ -19,8 +29,8 @@ export const env = {
   JWT_REFRESH_SECRET: required('JWT_REFRESH_SECRET'),
   JWT_EXPIRE: process.env.JWT_EXPIRE || '15m',
   JWT_REFRESH_EXPIRE: process.env.JWT_REFRESH_EXPIRE || '7d',
-  OPENROUTER_API_KEY: required('OPENROUTER_API_KEY'),
-  OPENROUTER_MODEL: process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
+  GROQ_API_KEY: process.env.GROQ_API_KEY || '',
+  GROQ_MODEL: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
   SMTP_HOST: process.env.SMTP_HOST || 'smtp.gmail.com',
   SMTP_PORT: parseInt(process.env.SMTP_PORT || '587', 10),
   SMTP_USER: process.env.SMTP_USER || '',
@@ -31,3 +41,5 @@ export const env = {
   RATE_LIMIT_MAX: parseInt(process.env.RATE_LIMIT_MAX || '100', 10),
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:3000',
 } as const
+
+console.log('[ENV] env.GROQ_API_KEY exists:', !!env.GROQ_API_KEY)

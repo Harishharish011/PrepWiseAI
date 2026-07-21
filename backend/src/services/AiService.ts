@@ -1,55 +1,81 @@
-import { env } from '@/config'
 import { AppError } from '@/utils/AppError'
 import { HTTP_STATUS } from '@/constants'
 import type { AiMessage } from '@/types'
+import type { AIProvider } from './ai/types'
+import { getPrimaryProvider, getProviderInfo } from './ai/ProviderFactory'
 
 class AiService {
-  private apiKey: string
-  private model: string
-  private baseUrl = 'https://openrouter.ai/api/v1'
+  private primary: AIProvider | null = null
+  private initialized = false
 
-  constructor() {
-    this.apiKey = env.OPENROUTER_API_KEY
-    this.model = env.OPENROUTER_MODEL
+  private ensureInitialized(): void {
+    if (this.initialized) return
+    this.primary = getPrimaryProvider()
+    this.initialized = true
+    this.logConfig()
+  }
+
+  private logConfig(): void {
+    const info = getProviderInfo()
+    console.log('[AI]')
+    console.log(`  Provider: ${info.active || 'NONE'}`)
+    console.log(`  Configured: ${this.primary?.isConfigured() ?? false}`)
+    console.log(`  Model: ${process.env.GROQ_MODEL || 'llama-3.3-70b-versatile'}`)
+  }
+
+  private generateRequestId(): string {
+    return `req_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`
+  }
+
+  private logRequest(requestId: string, messages: AiMessage[], options: { temperature: number; maxTokens: number }): void {
+    console.log(`\n[AI][${requestId}] ===== New Chat Request =====`)
+    console.log(`[AI][${requestId}] Provider: ${this.primary?.name ?? 'none'}`)
+    console.log(`[AI][${requestId}] Temperature: ${options.temperature}, MaxTokens: ${options.maxTokens}`)
+    console.log(`[AI][${requestId}] Messages count: ${messages.length}`)
+    messages.forEach((msg, i) => {
+      const preview = msg.content.substring(0, 150).replace(/\n/g, ' ')
+      console.log(`  [${i}] role=${msg.role}, content(${msg.content.length} chars): "${preview}..."`)
+    })
+  }
+
+  private logResponse(requestId: string, content: string, provider: string): void {
+    console.log(`[AI][${requestId}] Response provider: ${provider}`)
+    console.log(`[AI][${requestId}] Response content (${content.length} chars):`)
+    console.log(`[AI][${requestId}] "${content.substring(0, 300)}${content.length > 300 ? '...' : ''}"`)
+    console.log(`[AI][${requestId}] ===== Chat Request Complete =====\n`)
   }
 
   async chat(messages: AiMessage[], options: { temperature?: number; maxTokens?: number } = {}): Promise<string> {
-    const { temperature = 0.7, maxTokens = 1024 } = options
+    this.ensureInitialized()
+
+    const temperature = options.temperature ?? 0.7
+    const maxTokens = options.maxTokens ?? 1024
+    const requestId = this.generateRequestId()
+
+    this.logRequest(requestId, messages, { temperature, maxTokens })
+
+    if (!this.primary) {
+      throw new AppError(
+        'No AI provider configured. Set GROQ_API_KEY in .env',
+        HTTP_STATUS.INTERNAL_ERROR
+      )
+    }
 
     try {
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
-          'HTTP-Referer': env.FRONTEND_URL,
-          'X-Title': 'PrepWise AI',
-        },
-        body: JSON.stringify({
-          model: this.model,
-          messages,
-          temperature,
-          max_tokens: maxTokens,
-        }),
-      })
-
-      if (!response.ok) {
-        const errorBody = await response.text()
-        console.error('[AI] OpenRouter API error:', response.status, errorBody)
-        throw new AppError('AI service temporarily unavailable', HTTP_STATUS.INTERNAL_ERROR)
-      }
-
-      const data: any = await response.json()
-
-      if (!data.choices || data.choices.length === 0) {
-        throw new AppError('No response from AI', HTTP_STATUS.INTERNAL_ERROR)
-      }
-
-      return data.choices[0].message.content as string
+      const content = await this.primary.chat(messages, { temperature, maxTokens })
+      this.logResponse(requestId, content, this.primary.name)
+      return content
     } catch (error) {
-      if (error instanceof AppError) throw error
-      console.error('[AI] Error calling OpenRouter:', error)
-      throw new AppError('AI service temporarily unavailable', HTTP_STATUS.INTERNAL_ERROR)
+      if (error instanceof AppError) {
+        console.error(`[AI][${requestId}] AppError: ${error.message}`)
+        throw error
+      }
+
+      console.error(`[AI][${requestId}] Unexpected error:`, error)
+      throw new AppError(
+        `AI service error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        HTTP_STATUS.INTERNAL_ERROR
+      )
     }
   }
 
@@ -57,6 +83,10 @@ class AiService {
     systemPrompt: string,
     conversationHistory: AiMessage[]
   ): Promise<string> {
+    console.log('[AI] generateInterviewResponse called')
+    console.log(`[AI] System prompt length: ${systemPrompt.length} chars`)
+    console.log(`[AI] Conversation history: ${conversationHistory.length} messages`)
+
     const messages: AiMessage[] = [
       { role: 'system', content: systemPrompt },
       ...conversationHistory,
@@ -69,6 +99,10 @@ class AiService {
     conversationHistory: AiMessage[],
     systemPrompt: string
   ): Promise<string> {
+    console.log('[AI] generateReport called')
+    console.log(`[AI] System prompt length: ${systemPrompt.length} chars`)
+    console.log(`[AI] Conversation history: ${conversationHistory.length} messages`)
+
     const messages: AiMessage[] = [
       { role: 'system', content: systemPrompt },
       ...conversationHistory,
@@ -79,4 +113,5 @@ class AiService {
   }
 }
 
-export default new AiService()
+const aiService = new AiService()
+export default aiService

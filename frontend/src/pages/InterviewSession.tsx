@@ -1,9 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Pause, Play, Square, Maximize2, Minimize2,
-  Send, ChevronRight, Bot, User, Clock
-} from 'lucide-react'
+import { Pause, Play, Square, Maximize2, Minimize2, Send, ChevronRight, Bot, User, Clock } from 'lucide-react'
 import { useInterviewStore } from '@/store/interview'
 import { useInterviewSession } from '@/hooks/useInterviewSession'
 import AIAvatar from '@/components/interview/AIAvatar'
@@ -16,7 +13,9 @@ function Timer({ elapsed }: { elapsed: number }) {
   return (
     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/60 backdrop-blur border border-warm-sand/30 text-sm font-mono text-surface-600">
       <Clock className="w-3.5 h-3.5 text-surface-400" />
-      <span>{String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}</span>
+      <span>
+        {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
+      </span>
     </div>
   )
 }
@@ -33,7 +32,9 @@ function ProgressSidebar() {
       <div className="mb-6">
         <div className="flex justify-between text-xs text-surface-500 mb-1.5">
           <span>Questions</span>
-          <span className="font-medium text-surface-700">{answered}/{total}</span>
+          <span className="font-medium text-surface-700">
+            {answered}/{total}
+          </span>
         </div>
         <div className="h-2 rounded-full bg-surface-100 overflow-hidden">
           <motion.div
@@ -59,12 +60,14 @@ function ProgressSidebar() {
                 !isCurrent && !isAnswered && 'bg-white/40'
               )}
             >
-              <div className={cn(
-                'w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold',
-                isCurrent && 'bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white',
-                isAnswered && !isCurrent && 'bg-emerald-100 text-emerald-600',
-                !isCurrent && !isAnswered && 'bg-surface-100 text-surface-400'
-              )}>
+              <div
+                className={cn(
+                  'w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold',
+                  isCurrent && 'bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white',
+                  isAnswered && !isCurrent && 'bg-emerald-100 text-emerald-600',
+                  !isCurrent && !isAnswered && 'bg-surface-100 text-surface-400'
+                )}
+              >
                 {isAnswered && !isCurrent ? (
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -73,10 +76,12 @@ function ProgressSidebar() {
                   i + 1
                 )}
               </div>
-              <p className={cn(
-                'text-xs leading-tight line-clamp-2',
-                isCurrent ? 'text-primary-700 font-medium' : isAnswered ? 'text-surface-500' : 'text-surface-400'
-              )}>
+              <p
+                className={cn(
+                  'text-xs leading-tight line-clamp-2',
+                  isCurrent ? 'text-primary-700 font-medium' : isAnswered ? 'text-surface-500' : 'text-surface-400'
+                )}
+              >
                 {isCurrent ? 'Current question' : isAnswered ? 'Answered' : 'Pending'}
               </p>
             </div>
@@ -110,9 +115,15 @@ function ProgressSidebar() {
 
 export default function InterviewSession() {
   const {
-    messages, currentQuestionIndex,
-    isPaused, isThinking, elapsedSeconds,
-    pauseInterview, resumeInterview, tick, questionCount
+    messages,
+    currentQuestionIndex,
+    isPaused,
+    isThinking,
+    elapsedSeconds,
+    pauseInterview,
+    resumeInterview,
+    tick,
+    questionCount,
   } = useInterviewStore()
 
   const { submitAnswer, endInterview, isSending, isEnding } = useInterviewSession()
@@ -132,6 +143,13 @@ export default function InterviewSession() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, isThinking])
 
+  const handleSubmit = useCallback(() => {
+    if (!answer.trim() || isThinking || isSending) return
+    submitAnswer(answer.trim())
+    setAnswer('')
+    textareaRef.current?.focus()
+  }, [answer, isThinking, isSending, submitAnswer])
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === 'Enter' && answer.trim() && !isThinking && !isSending) {
@@ -146,16 +164,10 @@ export default function InterviewSession() {
         endInterview()
       }
     }
+
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  })
-
-  const handleSubmit = useCallback(() => {
-    if (!answer.trim() || isThinking || isSending) return
-    submitAnswer(answer.trim())
-    setAnswer('')
-    textareaRef.current?.focus()
-  }, [answer, isThinking, isSending, submitAnswer])
+  }, [answer, isThinking, isSending, isPaused, pauseInterview, resumeInterview, endInterview, handleSubmit])
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -210,20 +222,24 @@ export default function InterviewSession() {
                 transition={{ duration: 0.3 }}
                 className={cn('flex gap-3 max-w-3xl', msg.role === 'user' ? 'ml-auto flex-row-reverse' : '')}
               >
-                <div className={cn(
-                  'w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0',
-                  msg.role === 'ai'
-                    ? 'bg-gradient-to-br from-primary-500 to-primary-700 text-white'
-                    : 'bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white'
-                )}>
+                <div
+                  className={cn(
+                    'w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0',
+                    msg.role === 'ai'
+                      ? 'bg-gradient-to-br from-primary-500 to-primary-700 text-white'
+                      : 'bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white'
+                  )}
+                >
                   {msg.role === 'ai' ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
                 </div>
-                <div className={cn(
-                  'max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed',
-                  msg.role === 'ai'
-                    ? 'bg-white/80 backdrop-blur border border-warm-sand/20 text-surface-700 rounded-tl-md'
-                    : 'bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white rounded-tr-md shadow-lg shadow-primary-400/15'
-                )}>
+                <div
+                  className={cn(
+                    'max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed',
+                    msg.role === 'ai'
+                      ? 'bg-white/80 backdrop-blur border border-warm-sand/20 text-surface-700 rounded-tl-md'
+                      : 'bg-gradient-to-br from-[#c47d2e] to-[#a86522] text-white rounded-tr-md shadow-lg shadow-primary-400/15'
+                  )}
+                >
                   {msg.content}
                 </div>
               </motion.div>
@@ -281,9 +297,7 @@ export default function InterviewSession() {
                 onClick={isPaused ? resumeInterview : pauseInterview}
                 className={cn(
                   'flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium transition-all duration-200',
-                  isPaused
-                    ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
-                    : 'bg-amber-100 text-amber-700 hover:bg-amber-200'
+                  isPaused ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'
                 )}
               >
                 {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
@@ -347,3 +361,4 @@ export default function InterviewSession() {
     </div>
   )
 }
+

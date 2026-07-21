@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { interviewController } from '@/controllers'
-import { authenticate, validate } from '@/middleware'
+import { authenticate, validate, interviewLimiter } from '@/middleware'
 import {
   startInterviewSchema,
   sendMessageSchema,
@@ -11,6 +11,7 @@ import {
 const router = Router()
 
 router.use(authenticate)
+router.use(interviewLimiter)
 
 router.post('/start', validate(startInterviewSchema), interviewController.startInterview)
 router.post('/:id/message', validate(sendMessageSchema), interviewController.sendMessage)
