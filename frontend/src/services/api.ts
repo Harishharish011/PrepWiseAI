@@ -67,7 +67,7 @@ api.interceptors.response.use(
       }
 
       try {
-        const { data } = await axios.post(`${env.API_URL}/auth/refresh-token`, {
+        const { data } = await axios.post<{ success: boolean; message: string; data: { accessToken: string; refreshToken: string } }>(`${env.API_URL}/auth/refresh-token`, {
           refreshToken,
         })
 

@@ -1,4 +1,5 @@
 import { Inbox } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import Typography from './Typography'
 import Button from './Button'
 
@@ -8,7 +9,8 @@ interface EmptyStateProps {
   description: string
   action?: {
     label: string
-    onClick: () => void
+    href?: string
+    onClick?: () => void
   }
 }
 
@@ -20,7 +22,12 @@ export default function EmptyState({ icon, title, description, action }: EmptySt
       </div>
       <Typography variant="h3" className="mb-2">{title}</Typography>
       <Typography variant="muted" className="max-w-md mb-6">{description}</Typography>
-      {action && (
+      {action && action.href && (
+        <Link to={action.href}>
+          <Button>{action.label}</Button>
+        </Link>
+      )}
+      {action && action.onClick && !action.href && (
         <Button onClick={action.onClick}>{action.label}</Button>
       )}
     </div>
