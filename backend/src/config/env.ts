@@ -1,17 +1,7 @@
 import dotenv from 'dotenv'
 import path from 'path'
 
-const envPath = path.resolve(process.cwd(), '.env')
-console.log('[ENV] Loading .env from:', envPath)
-
-const result = dotenv.config({ path: envPath })
-if (result.error) {
-  console.error('[ENV] dotenv error:', result.error.message)
-} else {
-  console.log('[ENV] dotenv loaded successfully')
-}
-
-console.log('[ENV] GROQ_API_KEY exists:', !!process.env.GROQ_API_KEY)
+dotenv.config({ path: path.resolve(process.cwd(), '.env') })
 
 function required(key: string): string {
   const value = process.env[key]
@@ -42,4 +32,6 @@ export const env = {
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:3000',
 } as const
 
-console.log('[ENV] env.GROQ_API_KEY exists:', !!env.GROQ_API_KEY)
+export function getAllowedOrigins(): string[] {
+  return env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
+}
